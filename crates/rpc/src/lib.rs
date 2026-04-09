@@ -11,6 +11,8 @@ use tracing::info;
 pub struct RpcState {
     pub consensus: Arc<ConsensusEngine>,
     pub l2_manager: Arc<L2Manager>,
+    pub dev_private_key: Option<String>,
+    pub dev_test_accounts: Vec<(String, String)>, // (address, private_key)
 }
 
 #[derive(Deserialize)]
@@ -343,6 +345,18 @@ async fn handle_rpc(
             } else {
                 Err("missing chain_id".to_string())
             }
+        }
+
+        "dev_getInfo" => {
+            let pk = state.dev_private_key.clone().unwrap_or_default();
+            let accounts: Vec<serde_json::Value> = state.dev_test_accounts.iter().map(|(addr, key)| {
+                serde_json::json!({"address": addr, "privateKey": key})
+            }).collect();
+            Ok(serde_json::json!({
+                "privateKey": pk,
+                "testAccounts": accounts,
+                "chainId": 41454
+            }))
         }
 
         "l2_sequencerStatus" => {

@@ -130,9 +130,15 @@ async fn main() -> Result<()> {
                 L2Manager::new().with_batch_interval(sequencer_interval)
             );
 
+            let dev_test_accounts: Vec<(String, String)> = test_keys.iter().map(|tk| {
+                (format!("{}", tk.address()), format!("0x{}", tk.private_key_hex()))
+            }).collect();
+
             let rpc_state = Arc::new(RpcState {
                 consensus: consensus.clone(),
                 l2_manager: l2_manager.clone(),
+                dev_private_key: Some(format!("0x{}", kp.private_key_hex())),
+                dev_test_accounts,
             });
 
             println!("\n========================================");
@@ -263,6 +269,8 @@ async fn main() -> Result<()> {
             let rpc_state = Arc::new(RpcState {
                 consensus: consensus.clone(),
                 l2_manager: l2_manager.clone(),
+                dev_private_key: keypair.as_ref().map(|kp| format!("0x{}", kp.private_key_hex())),
+                dev_test_accounts: vec![],
             });
 
             println!("========================================");

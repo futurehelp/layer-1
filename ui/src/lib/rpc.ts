@@ -67,6 +67,10 @@ export async function getL2ChainInfo(chainId: number) {
   return rpc("l2_getChainInfo", [chainId]);
 }
 
+export async function getDevInfo() {
+  return rpc("dev_getInfo");
+}
+
 export async function getSequencerStatus() {
   return rpc("l2_sequencerStatus");
 }
