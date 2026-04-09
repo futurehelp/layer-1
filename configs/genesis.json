@@ -1,0 +1,8 @@
+{
+  "chain_id": 41454,
+  "timestamp": 0,
+  "validators": [],
+  "alloc": {},
+  "block_time_ms": 2000,
+  "max_block_txs": 1000
+}

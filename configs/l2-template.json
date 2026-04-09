@@ -1,0 +1,5 @@
+{
+  "name": "my-private-l2",
+  "max_block_txs": 500,
+  "batch_interval_ms": 5000
+}

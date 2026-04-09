@@ -1,0 +1,14 @@
+[package]
+name = "monad-state"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+monad-core = { workspace = true }
+sha3 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+parking_lot = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+rocksdb = { workspace = true }

@@ -1,0 +1,12 @@
+[package]
+name = "monad-execution"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+monad-core = { workspace = true }
+monad-state = { workspace = true }
+monad-crypto = { workspace = true }
+rayon = { workspace = true }
+tracing = { workspace = true }
+parking_lot = { workspace = true }

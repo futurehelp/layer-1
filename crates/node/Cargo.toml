@@ -1,0 +1,26 @@
+[package]
+name = "monad-node"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "monad-node"
+path = "src/main.rs"
+
+[dependencies]
+monad-core = { workspace = true }
+monad-crypto = { workspace = true }
+monad-consensus = { workspace = true }
+monad-execution = { workspace = true }
+monad-state = { workspace = true }
+monad-network = { workspace = true }
+monad-rpc = { workspace = true }
+monad-l2 = { workspace = true }
+tokio = { workspace = true }
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+hex = { workspace = true }
+anyhow = { workspace = true }

@@ -1,0 +1,30 @@
+# Build
+/target/
+**/*.rs.bk
+
+# Dependencies
+/ui/node_modules/
+/ui/.next/
+
+# Environment
+.env
+.env.*
+*.pem
+*.key
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Data
+/data/
+*.db

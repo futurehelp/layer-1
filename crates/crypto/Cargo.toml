@@ -1,0 +1,13 @@
+[package]
+name = "monad-crypto"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+monad-core = { workspace = true }
+ed25519-dalek = { workspace = true }
+sha3 = { workspace = true }
+rand = { workspace = true }
+hex = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
