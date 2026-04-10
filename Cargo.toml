@@ -79,3 +79,6 @@ dashmap = "6"
 bytes = "1"
 chrono = "0.4"
 uuid = { version = "1", features = ["v4"] }
+
+# EVM
+revm = { version = "19", default-features = false, features = ["std"] }

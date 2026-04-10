@@ -1,3 +1,7 @@
+pub mod fraud;
+
+pub use fraud::*;
+
 use monad_core::*;
 use monad_execution::ExecutionEngine;
 use monad_state::StateDB;

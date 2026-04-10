@@ -1,3 +1,7 @@
+pub mod bft;
+
+pub use bft::*;
+
 use monad_core::*;
 use monad_crypto::Keypair;
 use monad_execution::ExecutionEngine;
@@ -21,6 +25,7 @@ pub struct ConsensusEngine {
     pub validators: Vec<Validator>,
     pub pending_txs: Arc<RwLock<Vec<SignedTransaction>>>,
     pub receipts: Arc<RwLock<Vec<TransactionReceipt>>>,
+    pub bft: Arc<RwLock<BftManager>>,
     keypair: Option<Keypair>,
     chain_id: u64,
     max_block_txs: usize,
@@ -36,12 +41,23 @@ impl ConsensusEngine {
     ) -> Self {
         // Create genesis block
         let genesis = Block::genesis(chain_id, state.compute_state_root());
+
+        // Build BFT validator set
+        let bft_validators: Vec<ValidatorInfo> = validators.iter().map(|v| ValidatorInfo {
+            address: v.address,
+            public_key: v.public_key.clone(),
+            voting_power: 1,
+        }).collect();
+        let bft_set = ValidatorSet::new(bft_validators);
+        let bft = BftManager::new(bft_set, keypair.clone());
+
         Self {
             state,
             chain: Arc::new(RwLock::new(vec![genesis])),
             validators,
             pending_txs: Arc::new(RwLock::new(Vec::new())),
             receipts: Arc::new(RwLock::new(Vec::new())),
+            bft: Arc::new(RwLock::new(bft)),
             keypair,
             chain_id,
             max_block_txs,
@@ -142,6 +158,19 @@ impl ConsensusEngine {
 
         let block_hash = block.hash();
 
+        // BFT voting (in single-node mode, self-vote immediately)
+        {
+            let mut bft = self.bft.write();
+            bft.propose(block.clone());
+            if let Some(prevote) = bft.create_vote(block_hash, VoteType::Prevote) {
+                bft.add_prevote(prevote);
+            }
+            if let Some(precommit) = bft.create_vote(block_hash, VoteType::Precommit) {
+                bft.add_precommit(precommit);
+            }
+            bft.advance();
+        }
+
         // Store receipts
         {
             let mut receipts = self.receipts.write();
@@ -150,7 +179,7 @@ impl ConsensusEngine {
                     tx_hash: result.tx_hash,
                     block_number: round,
                     block_hash,
-                    from: Address::zero(), // simplified
+                    from: Address::zero(),
                     to: Address::zero(),
                     status: result.success,
                     gas_used: result.gas_used,

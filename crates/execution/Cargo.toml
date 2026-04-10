@@ -10,3 +10,7 @@ monad-crypto = { workspace = true }
 rayon = { workspace = true }
 tracing = { workspace = true }
 parking_lot = { workspace = true }
+revm = { workspace = true }
+hex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
