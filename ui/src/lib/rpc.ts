@@ -1,4 +1,4 @@
-const RPC_URL = "http://localhost:8545";
+const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || "http://localhost:8545";
 
 let idCounter = 1;
 
