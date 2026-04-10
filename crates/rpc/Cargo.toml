@@ -17,3 +17,4 @@ serde_json = { workspace = true }
 tracing = { workspace = true }
 hex = { workspace = true }
 anyhow = { workspace = true }
+pqcrypto-dilithium = { workspace = true }

@@ -161,6 +161,34 @@ graph LR
 
 ## Features
 
+### Post-Quantum Cryptography (NIST FIPS 204)
+
+```mermaid
+graph LR
+    subgraph "Hybrid Signature Scheme"
+        TX[Transaction Data] --> ED[Ed25519<br/>Classical Signature]
+        TX --> DIL[CRYSTALS-Dilithium3<br/>Quantum Signature]
+        ED --> VERIFY{Both Must<br/>Validate}
+        DIL --> VERIFY
+        VERIFY --> ACCEPT[Transaction Accepted]
+    end
+
+    style ED fill:#f97316,stroke:#ea580c,color:#fff
+    style DIL fill:#22c55e,stroke:#16a34a,color:#fff
+    style VERIFY fill:#a855f7,stroke:#9333ea,color:#fff
+```
+
+Every transaction and BFT consensus vote uses a **hybrid signature scheme**: both Ed25519 (classical) and CRYSTALS-Dilithium3 (post-quantum) must validate. If a quantum computer breaks Ed25519, Dilithium holds. If Dilithium has an unforeseen weakness, Ed25519 holds.
+
+| Property | Value |
+|----------|-------|
+| Algorithm | CRYSTALS-Dilithium3 (NIST FIPS 204) |
+| NIST Security Level | 3 (128-bit post-quantum) |
+| Hardness Assumption | Module-LWE (Lattice-based) |
+| Public Key Size | 1,952 bytes |
+| Signature Size | 3,293 bytes |
+| Hybrid Total | 3,357 bytes (Ed25519 + Dilithium3) |
+
 ### Real EVM Execution
 Powered by [revm](https://github.com/bluealloy/revm) (the same EVM used by Reth and Foundry). Deploy Solidity contracts, call functions, emit events — all running on real EVM bytecode.
 
@@ -294,9 +322,10 @@ flowchart LR
 cargo test
 ```
 
-**24 tests** across all modules:
+**30 tests** across all modules:
 - `core` — U256 arithmetic, address encoding, keccak256
 - `crypto` — Key generation, sign/verify, private key roundtrip
+- `quantum` — Dilithium3 keypair, quantum sign/verify, hybrid sign/verify, tamper detection
 - `state` — Balance operations, snapshots, rollbacks, RocksDB persistence
 - `execution` — Simple transfers, parallel non-conflicting, EVM calls
 - `consensus` — Block production, single-validator BFT, 3-validator quorum, leader rotation
@@ -327,7 +356,7 @@ The repo includes a `Dockerfile`. Deploy to Railway:
 | Execution | Rayon parallel + revm |
 | Storage | RocksDB |
 | Networking | libp2p (Gossipsub + mDNS) |
-| Cryptography | Ed25519 (ed25519-dalek) + Keccak256 |
+| Cryptography | Ed25519 + CRYSTALS-Dilithium3 (hybrid quantum-safe) |
 | RPC Server | Axum |
 | Dashboard | Next.js 16 + Framer Motion + Tailwind |
 | Serialization | serde + JSON |

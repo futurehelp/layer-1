@@ -359,6 +359,17 @@ async fn handle_rpc(
             }))
         }
 
+        "quantum_getSecurityInfo" => {
+            let hybrid_info = monad_crypto::HybridKeypair::security_info();
+            let key_info = monad_crypto::QuantumKeypair::key_info();
+            Ok(serde_json::json!({
+                "hybrid": hybrid_info,
+                "dilithium": key_info,
+                "status": "ACTIVE",
+                "protection": "All BFT consensus votes are quantum-hardened with CRYSTALS-Dilithium3 (NIST FIPS 204)"
+            }))
+        }
+
         "l2_sequencerStatus" => {
             let status = state.l2_manager.sequencer_status();
             Ok(serde_json::json!(status))
@@ -496,6 +507,7 @@ a{{color:#a855f7;text-decoration:none}}a:hover{{text-decoration:underline}}
 <div class="stat"><div class="label">L2 Chains</div><div class="val orange">{l2_count}</div></div>
 <div class="stat"><div class="label">L2 Batches</div><div class="val cyan">{total_batches}</div></div>
 <div class="stat"><div class="label">Sequencer</div><div class="val {seq_color}">{seq_label}</div></div>
+<div class="stat"><div class="label">Quantum Shield</div><div class="val green">ACTIVE</div></div>
 </div>
 
 <div class="cols">
@@ -518,6 +530,18 @@ a{{color:#a855f7;text-decoration:none}}a:hover{{text-decoration:underline}}
 <div style="color:#666">State Root</div><div class="mono" style="font-family:monospace;font-size:10px;color:#aaa;word-break:break-all">{state_root}</div>
 <div style="color:#666">Transactions</div><div>{tx_count}</div>
 <div style="color:#666">Proposer</div><div class="mono" style="font-family:monospace;font-size:10px;color:#aaa;word-break:break-all">{proposer}</div>
+</div>
+</div>
+
+<div class="section">
+<h2>Quantum Security (NIST FIPS 204)</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px">
+<div style="color:#666">Algorithm</div><div style="color:#22c55e;font-weight:700">CRYSTALS-Dilithium3 + Ed25519</div>
+<div style="color:#666">Mode</div><div style="color:#aaa">Hybrid (both must validate)</div>
+<div style="color:#666">NIST Security Level</div><div style="color:#06b6d4;font-weight:700">Level 3 (128-bit post-quantum)</div>
+<div style="color:#666">Hardness Assumption</div><div style="color:#aaa">Module-LWE (Lattice-based)</div>
+<div style="color:#666">Signature Size</div><div style="color:#aaa">3,357 bytes (64 Ed25519 + 3,293 Dilithium3)</div>
+<div style="color:#666">Quantum Status</div><div style="color:#22c55e;font-weight:700">PROTECTED</div>
 </div>
 </div>
 

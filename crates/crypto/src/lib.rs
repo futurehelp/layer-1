@@ -1,7 +1,11 @@
+pub mod quantum;
+
 use ed25519_dalek::{Signer, SigningKey, Verifier, VerifyingKey, Signature};
 use monad_core::{Address, SignedTransaction, Transaction, keccak256};
 
-/// A keypair for signing transactions
+pub use quantum::{QuantumKeypair, QuantumSignature, HybridKeypair};
+
+/// A keypair for signing transactions (classical Ed25519)
 #[derive(Clone)]
 pub struct Keypair {
     signing_key: SigningKey,
@@ -67,9 +71,18 @@ impl Keypair {
         seed.copy_from_slice(&bytes);
         Ok(Self::from_seed(&seed))
     }
+
+    /// Upgrade to a hybrid quantum-safe keypair
+    pub fn to_hybrid(&self) -> HybridKeypair {
+        let quantum = QuantumKeypair::generate();
+        HybridKeypair {
+            classical: self.clone(),
+            quantum,
+        }
+    }
 }
 
-/// Verify a signed transaction
+/// Verify a signed transaction (classical Ed25519)
 pub fn verify_signature(signed_tx: &SignedTransaction) -> bool {
     if signed_tx.public_key.len() != 32 || signed_tx.signature.len() != 64 {
         return false;

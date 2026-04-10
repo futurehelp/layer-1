@@ -67,6 +67,10 @@ export async function getL2ChainInfo(chainId: number) {
   return rpc("l2_getChainInfo", [chainId]);
 }
 
+export async function getQuantumSecurityInfo() {
+  return rpc("quantum_getSecurityInfo");
+}
+
 export async function getDevInfo() {
   return rpc("dev_getInfo");
 }

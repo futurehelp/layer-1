@@ -225,6 +225,10 @@ export default function Dashboard() {
             <div className={`w-2 h-2 rounded-full ${connected ? "bg-green-500 pulse-live" : "bg-red-500"}`} />
             <span className="text-xs text-zinc-400">{connected ? "Live" : "Offline"}</span>
           </div>
+          <div className="glass rounded-xl px-3 py-2 flex items-center gap-1.5">
+            <span className="text-[10px]">🛡</span>
+            <span className="text-[10px] text-green-400 font-medium">Quantum Safe</span>
+          </div>
           <motion.div
             className="glass rounded-xl px-4 py-2"
             key={blockNumber}

@@ -82,3 +82,7 @@ uuid = { version = "1", features = ["v4"] }
 
 # EVM
 revm = { version = "19", default-features = false, features = ["std"] }
+
+# Post-Quantum Cryptography (NIST standards)
+pqcrypto-dilithium = "0.5"
+pqcrypto-traits = "0.3"
