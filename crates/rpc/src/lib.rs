@@ -378,17 +378,46 @@ async fn handle_status(State(state): State<Arc<RpcState>>) -> Html<String> {
     let latest = state.consensus.latest_block();
     let l2_chains = state.l2_manager.list_chains();
     let account_count = state.consensus.state.account_count();
-
     let seq_status = state.l2_manager.sequencer_status();
 
-    let l2_rows: String = if l2_chains.is_empty() {
-        r#"<tr><td colspan="5" style="text-align:center;color:#666">No L2 chains created yet</td></tr>"#.to_string()
+    // Recent blocks
+    let mut block_rows = String::new();
+    for i in (block_num.saturating_sub(14)..=block_num).rev() {
+        if let Some(block) = state.consensus.get_block(i) {
+            let txs = block.transactions.len();
+            let hash = format!("{}", block.hash());
+            let sr = format!("{}", block.header.state_root);
+            let tx_class = if txs > 0 { "has-tx" } else { "" };
+            let tx_badge = if txs > 0 {
+                format!(r#"<span class="tx-badge">{} tx</span>"#, txs)
+            } else {
+                String::new()
+            };
+            let is_latest = i == block_num;
+            let row_class = if is_latest { "latest" } else { "" };
+            block_rows.push_str(&format!(
+                r#"<div class="block-row {} {}"><span class="block-num">#{}</span><span class="block-hash">{}</span><span class="block-sr">{}</span>{}</div>"#,
+                row_class, tx_class, i, &hash[..18], &sr[..18], tx_badge
+            ));
+        }
+    }
+
+    // L2 chain cards
+    let l2_cards: String = if l2_chains.is_empty() {
+        r#"<div class="empty">No L2 chains — click "Run Full Demo" on <a href="http://localhost:3000">localhost:3000</a></div>"#.to_string()
     } else {
-        l2_chains.iter().map(|c| format!(
-            r#"<tr><td><span class="mono">{}</span></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>"#,
-            c.chain_id, c.name, c.block_number, c.total_batches, c.pending_txs
-        )).collect()
+        l2_chains.iter().map(|c| {
+            let pending_class = if c.pending_txs > 0 { "pending-active" } else { "" };
+            format!(
+                r#"<div class="l2-card"><div class="l2-header"><span class="l2-name">{name}</span><span class="l2-id">ID:{id}</span></div><div class="l2-stats"><div class="l2-stat"><span class="l2-stat-label">Block</span><span class="l2-stat-val">{block}</span></div><div class="l2-stat"><span class="l2-stat-label">Batches</span><span class="l2-stat-val cyan">{batches}</span></div><div class="l2-stat {pending_class}"><span class="l2-stat-label">Pending</span><span class="l2-stat-val">{pending}</span></div></div><div class="l2-seq"><span class="dot-sm"></span>SEQUENCER</div></div>"#,
+                name = c.name, id = c.chain_id, block = c.block_number,
+                batches = c.total_batches, pending = c.pending_txs, pending_class = pending_class
+            )
+        }).collect()
     };
+
+    let total_l2_batches: usize = l2_chains.iter().map(|c| c.total_batches).sum();
+    let total_l2_pending: usize = l2_chains.iter().map(|c| c.pending_txs).sum();
 
     let html = format!(r##"<!DOCTYPE html>
 <html><head>
@@ -396,65 +425,104 @@ async fn handle_status(State(state): State<Arc<RpcState>>) -> Html<String> {
 <title>Monad L1 Node</title>
 <style>
 *{{margin:0;padding:0;box-sizing:border-box}}
-body{{background:#0a0a0f;color:#e4e4e7;font-family:system-ui,sans-serif;padding:40px;
-background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:40px 40px}}
-.container{{max-width:900px;margin:0 auto}}
-h1{{font-size:28px;margin-bottom:4px}}
+body{{background:#0a0a0f;color:#e4e4e7;font-family:system-ui,-apple-system,sans-serif;padding:24px;
+background-image:linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);background-size:40px 40px}}
+.container{{max-width:1100px;margin:0 auto}}
+.header{{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}}
+h1{{font-size:24px}}
 h1 span{{background:linear-gradient(135deg,#a855f7,#6366f1,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent}}
-.sub{{color:#888;font-size:13px;margin-bottom:32px}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:32px}}
-.card{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:20px}}
-.card .label{{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}}
-.card .value{{font-size:24px;font-weight:700}}
-.card .value.purple{{background:linear-gradient(135deg,#a855f7,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}}
-.card .value.green{{color:#22c55e}}
-.card .value.cyan{{color:#06b6d4}}
-.card .value.orange{{color:#f97316}}
-.mono{{font-family:'SF Mono',Consolas,monospace;font-size:12px;color:#aaa}}
-table{{width:100%;border-collapse:collapse;margin-top:8px}}
-th{{text-align:left;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}}
-td{{padding:8px 12px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.03)}}
-.section{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:20px;margin-bottom:16px}}
-.section h2{{font-size:13px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}}
-.dot{{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:8px;animation:pulse 2s ease-in-out infinite}}
-@keyframes pulse{{0%,100%{{opacity:1}}50%{{opacity:.4}}}}
+.header-right{{display:flex;align-items:center;gap:12px}}
+.badge{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:8px 16px;font-size:13px}}
+.badge-block{{font-family:'SF Mono',Consolas,monospace;font-size:18px;font-weight:700;background:linear-gradient(135deg,#a855f7,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}}
+.sub{{color:#666;font-size:12px;margin-bottom:24px}}
+.dot{{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:6px;animation:pulse 2s ease-in-out infinite}}
+.dot-sm{{display:inline-block;width:5px;height:5px;border-radius:50%;background:#22c55e;margin-right:4px;animation:pulse 2s ease-in-out infinite}}
+@keyframes pulse{{0%,100%{{opacity:1}}50%{{opacity:.3}}}}
+
+.stats{{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:20px}}
+.stat{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:14px}}
+.stat .label{{font-size:9px;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}}
+.stat .val{{font-size:20px;font-weight:700}}
+.purple{{background:linear-gradient(135deg,#a855f7,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}}
+.green{{color:#22c55e}}.cyan{{color:#06b6d4}}.orange{{color:#f97316}}.red{{color:#ef4444}}
+
+.cols{{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}}
+.section{{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:16px}}
+.section h2{{font-size:10px;color:#555;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}}
+
+.block-row{{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;margin-bottom:2px;font-size:12px;transition:background .2s}}
+.block-row:hover{{background:rgba(255,255,255,.03)}}
+.block-row.latest{{background:rgba(168,85,247,.06);border:1px solid rgba(168,85,247,.15)}}
+.block-row.has-tx{{border-left:2px solid #06b6d4}}
+.block-num{{font-family:'SF Mono',Consolas,monospace;font-weight:700;width:50px;color:#888}}
+.block-row.latest .block-num{{background:linear-gradient(135deg,#a855f7,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent}}
+.block-hash{{font-family:'SF Mono',Consolas,monospace;font-size:10px;color:#444;flex:1}}
+.block-sr{{font-family:'SF Mono',Consolas,monospace;font-size:10px;color:#333;width:100px}}
+.tx-badge{{background:#06b6d4;color:#000;font-size:9px;font-weight:700;padding:2px 8px;border-radius:6px}}
+
+.l2-card{{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:12px;margin-bottom:8px}}
+.l2-header{{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}}
+.l2-name{{font-weight:600;font-size:13px}}
+.l2-id{{font-family:'SF Mono',Consolas,monospace;font-size:10px;color:#a855f7;background:rgba(168,85,247,.1);padding:2px 8px;border-radius:6px}}
+.l2-stats{{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}}
+.l2-stat{{text-align:center}}
+.l2-stat-label{{font-size:8px;color:#555;text-transform:uppercase;letter-spacing:.5px;display:block}}
+.l2-stat-val{{font-family:'SF Mono',Consolas,monospace;font-size:14px;font-weight:700;color:#ccc}}
+.l2-stat-val.cyan{{color:#06b6d4}}
+.l2-stat.pending-active .l2-stat-val{{color:#f97316;animation:pulse 1s ease-in-out infinite}}
+.l2-seq{{font-size:8px;color:#22c55e;text-transform:uppercase;letter-spacing:1px}}
+.empty{{text-align:center;color:#444;padding:24px;font-size:13px}}
+.empty a{{color:#a855f7}}
 a{{color:#a855f7;text-decoration:none}}a:hover{{text-decoration:underline}}
+.footer{{text-align:center;color:#333;font-size:11px;margin-top:20px}}
 </style>
 </head><body>
 <div class="container">
+<div class="header">
+<div>
 <h1><span>Monad L1 Node</span></h1>
-<p class="sub"><span class="dot"></span>Live &mdash; auto-refreshes every 2s &mdash; Dashboard at <a href="http://localhost:3000">localhost:3000</a></p>
+<p class="sub"><span class="dot"></span>Live &mdash; auto-refreshes 2s</p>
+</div>
+<div class="header-right">
+<div class="badge"><span class="dot"></span> Connected</div>
+<div class="badge"><span class="badge-block">#{block_num}</span></div>
+</div>
+</div>
 
-<div class="grid">
-<div class="card"><div class="label">Block Height</div><div class="value purple">#{block_num}</div></div>
-<div class="card"><div class="label">Chain ID</div><div class="value cyan">{chain_id}</div></div>
-<div class="card"><div class="label">Accounts</div><div class="value green">{account_count}</div></div>
-<div class="card"><div class="label">L2 Chains</div><div class="value orange">{l2_count}</div></div>
-<div class="card"><div class="label">Sequencer</div><div class="value {seq_color}">{seq_label}</div></div>
+<div class="stats">
+<div class="stat"><div class="label">Block Height</div><div class="val purple">#{block_num}</div></div>
+<div class="stat"><div class="label">Chain ID</div><div class="val cyan">{chain_id}</div></div>
+<div class="stat"><div class="label">Accounts</div><div class="val green">{account_count}</div></div>
+<div class="stat"><div class="label">L2 Chains</div><div class="val orange">{l2_count}</div></div>
+<div class="stat"><div class="label">L2 Batches</div><div class="val cyan">{total_batches}</div></div>
+<div class="stat"><div class="label">Sequencer</div><div class="val {seq_color}">{seq_label}</div></div>
+</div>
+
+<div class="cols">
+<div class="section">
+<h2>L1 Blocks (latest 15)</h2>
+{block_rows}
 </div>
 
 <div class="section">
-<h2>Latest Block</h2>
-<table>
-<tr><th>Field</th><th>Value</th></tr>
-<tr><td>Number</td><td class="mono">{block_num}</td></tr>
-<tr><td>Hash</td><td class="mono">{block_hash}</td></tr>
-<tr><td>State Root</td><td class="mono">{state_root}</td></tr>
-<tr><td>Transactions</td><td>{tx_count}</td></tr>
-<tr><td>Proposer</td><td class="mono">{proposer}</td></tr>
-</table>
+<h2>L2 Private Chains</h2>
+{l2_cards}
+</div>
 </div>
 
 <div class="section">
-<h2>L2 Chains</h2>
-<table>
-<tr><th>Chain ID</th><th>Name</th><th>Block</th><th>Batches</th><th>Pending TXs</th></tr>
-{l2_rows}
-</table>
+<h2>Latest Block Detail</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px">
+<div style="color:#666">Number</div><div class="mono" style="font-family:monospace;color:#aaa">{block_num}</div>
+<div style="color:#666">Hash</div><div class="mono" style="font-family:monospace;font-size:10px;color:#aaa;word-break:break-all">{block_hash}</div>
+<div style="color:#666">State Root</div><div class="mono" style="font-family:monospace;font-size:10px;color:#aaa;word-break:break-all">{state_root}</div>
+<div style="color:#666">Transactions</div><div>{tx_count}</div>
+<div style="color:#666">Proposer</div><div class="mono" style="font-family:monospace;font-size:10px;color:#aaa;word-break:break-all">{proposer}</div>
+</div>
 </div>
 
-<div style="text-align:center;margin-top:32px;color:#444;font-size:12px">
-JSON-RPC endpoint &mdash; POST to this URL
+<div class="footer">
+JSON-RPC endpoint &mdash; Dashboard at <a href="http://localhost:3000">localhost:3000</a>
 </div>
 </div>
 </body></html>"##,
@@ -462,11 +530,13 @@ JSON-RPC endpoint &mdash; POST to this URL
         chain_id = latest.header.chain_id,
         account_count = account_count,
         l2_count = l2_chains.len(),
+        total_batches = total_l2_batches,
         block_hash = latest.hash(),
         state_root = latest.header.state_root,
         tx_count = latest.transactions.len(),
         proposer = latest.header.proposer,
-        l2_rows = l2_rows,
+        block_rows = block_rows,
+        l2_cards = l2_cards,
         seq_color = if seq_status.active { "green" } else { "orange" },
         seq_label = if seq_status.active { "ACTIVE" } else { "IDLE" },
     );
